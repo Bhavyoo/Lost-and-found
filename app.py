@@ -155,4 +155,49 @@ def init_csvs():
 init_csvs()
 archive_past_found_items()
 
+# ==================== SECTION 3: Request hooks and error handling ====================
+# Contributor: Aryan Yadav
+@app.before_request
+def archive_expired_found_items():
+    archive_past_found_items()
 
+
+@app.errorhandler(RequestEntityTooLarge)
+def handle_large_upload(error):
+    flash('The reference image must be 5 MB or smaller.', 'warning')
+    if request.endpoint == 'report_lost':
+        return render_template('report_lost.html'), 413
+    if request.endpoint == 'report_found':
+        return render_template('report_found.html', matches=None, submitted=False), 413
+    return error
+
+
+# ==================== SECTION 4: Image and contact validation ====================
+# Contributor: Aryan Yadav
+def save_reference_image(upload):
+    if upload is None or not upload.filename:
+        raise ValueError('Please attach a reference image.')
+
+    extension = os.path.splitext(secure_filename(upload.filename))[1].lower()
+    if extension not in IMAGE_SIGNATURES:
+        raise ValueError('Use a JPG, PNG, or WebP image.')
+
+    image_data = upload.read(MAX_IMAGE_SIZE + 1)
+    if len(image_data) > MAX_IMAGE_SIZE:
+        raise ValueError('The reference image must be 5 MB or smaller.')
+    if not IMAGE_SIGNATURES[extension](image_data):
+        raise ValueError('The selected file is not a valid image of the chosen type.')
+
+    os.makedirs(UPLOAD_FOLDER, exist_ok=True)
+    filename = f'{uuid.uuid4().hex}{extension}'
+    with open(os.path.join(UPLOAD_FOLDER, filename), 'xb') as image_file:
+        image_file.write(image_data)
+    return filename
+
+
+def is_valid_phone(phone):
+    return re.fullmatch(r'(?:\+?91[\s-]?)?[6-9]\d{9}', phone.strip()) is not None
+
+
+def is_valid_email(email):
+    return re.fullmatch(r'[^@\s]+@[^@\s]+\.[^@\s]+', email.strip()) is not None
