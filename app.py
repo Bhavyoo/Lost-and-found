@@ -201,3 +201,60 @@ def is_valid_phone(phone):
 
 def is_valid_email(email):
     return re.fullmatch(r'[^@\s]+@[^@\s]+\.[^@\s]+', email.strip()) is not None
+
+# ==================== SECTION 5: Matching and item retrieval ====================
+# Contributor: [Member name]
+def calculate_match(found_desc, found_name):
+    if not os.path.exists(LOST_CSV):
+        return []
+    
+    lost_items = []
+    with open(LOST_CSV, mode='r', encoding='utf-8') as f:
+        reader = csv.DictReader(f)
+        for row in reader:
+            if row['Status'] == 'Active':
+                lost_items.append(row)
+                
+    if not lost_items:
+        return []
+        
+    found_text = f"{found_name} {found_desc}".lower()
+    matches = []
+    
+    for item in lost_items:
+        lost_text = f"{item['ItemName']} {item['Description']}".lower()
+        # Use Python's built-in SequenceMatcher for text similarity
+        score = difflib.SequenceMatcher(None, found_text, lost_text).ratio()
+        
+        if score > 0.15: # threshold
+            item['Score'] = round(score * 100, 2)
+            matches.append(item)
+            
+    matches = sorted(matches, key=lambda x: x['Score'], reverse=True)
+    return matches[:3] # Top 3 matches
+
+
+def read_items(filename, item_type):
+    if not os.path.exists(filename):
+        return []
+    with open(filename, mode='r', encoding='utf-8') as f:
+        items = list(csv.DictReader(f))
+    for item in items:
+        item['ItemType'] = item_type
+    return items
+
+
+def item_recency(item):
+    value = item.get('PostedAt') or item.get('Date') or ''
+    try:
+        return datetime.fromisoformat(value).timestamp()
+    except ValueError:
+        try:
+            return date.fromisoformat(value).toordinal() * 86400
+        except ValueError:
+            return 0
+
+
+def get_all_items():
+    items = read_items(LOST_CSV, 'lost') + read_items(FOUND_CSV, 'found')
+    return sorted(items, key=item_recency, reverse=True)
