@@ -309,3 +309,128 @@ def browse_items():
         selected_type=item_type,
     )
 
+# ==================== SECTION 7: Lost and found report routes ====================
+# Contributor: [Pragna Dhamija]
+@app.route('/report-lost', methods=['GET', 'POST'])
+def report_lost():
+    if request.method == 'POST':
+        item_name = request.form.get('item_name')
+        category = request.form.get('category')
+        description = request.form.get('description')
+        location = request.form.get('location')
+        date = request.form.get('date')
+        phone = request.form.get('phone', '').strip()
+        email = request.form.get('email', '').strip()
+        if not is_valid_phone(phone):
+            flash('Enter a valid number.', 'warning')
+            return render_template('report_lost.html')
+        if not is_valid_email(email):
+            flash('Enter a valid email address.', 'warning')
+            return render_template('report_lost.html')
+        try:
+            image = save_reference_image(request.files.get('image'))
+        except ValueError as error:
+            flash(str(error), 'warning')
+            return render_template('report_lost.html')
+
+        item_id = 'L_' + os.urandom(3).hex()
+        
+        with open(LOST_CSV, mode='a', newline='', encoding='utf-8') as f:
+            writer = csv.writer(f)
+            writer.writerow([
+                item_id, item_name, category, description, location, date,
+                email or phone, 'Active', image, datetime.now().astimezone().isoformat(timespec='seconds'),
+                phone, email,
+            ])
+            
+        flash('Lost item reported successfully!', 'success')
+        return redirect(url_for('browse_lost'))
+    return render_template('report_lost.html')
+
+@app.route('/report-found', methods=['GET', 'POST'])
+def report_found():
+    matches = []
+    if request.method == 'POST':
+        item_name = request.form.get('item_name')
+        category = request.form.get('category')
+        description = request.form.get('description')
+        location = request.form.get('location')
+        date = request.form.get('date')
+        phone = request.form.get('phone', '').strip()
+        email = request.form.get('email', '').strip()
+        if not is_valid_phone(phone):
+            flash('Enter a valid number.', 'warning')
+            return render_template('report_found.html', matches=None, submitted=False)
+        if not is_valid_email(email):
+            flash('Enter a valid email address.', 'warning')
+            return render_template('report_found.html', matches=None, submitted=False)
+        try:
+            image = save_reference_image(request.files.get('image'))
+        except ValueError as error:
+            flash(str(error), 'warning')
+            return render_template('report_found.html', matches=None, submitted=False)
+
+        item_id = 'F_' + os.urandom(3).hex()
+        
+        with open(FOUND_CSV, mode='a', newline='', encoding='utf-8') as f:
+            writer = csv.writer(f)
+            writer.writerow([
+                item_id, item_name, category, description, location, date,
+                email or phone, 'Active', image, datetime.now().astimezone().isoformat(timespec='seconds'),
+                phone, email,
+            ])
+            
+        matches = calculate_match(description, item_name)
+        if matches:
+            flash(f'Found item logged! We found {len(matches)} potential matching lost item(s)!', 'warning')
+        else:
+            flash('Found item reported successfully!', 'success')
+            
+        return render_template('report_found.html', matches=matches, submitted=True)
+        
+    return render_template('report_found.html', matches=None, submitted=False)
+
+
+# ==================== SECTION 8: Lost/found lists and item resolution ====================
+# Contributor: [Pragna Dhamija]
+@app.route('/browse-lost')
+def browse_lost():
+    items = []
+    if os.path.exists(LOST_CSV):
+        with open(LOST_CSV, mode='r', encoding='utf-8') as f:
+            reader = csv.DictReader(f)
+            items = list(reader)
+    return render_template('browse_lost.html', items=items)
+
+@app.route('/browse-found')
+def browse_found():
+    items = []
+    if os.path.exists(FOUND_CSV):
+        with open(FOUND_CSV, mode='r', encoding='utf-8') as f:
+            reader = csv.DictReader(f)
+            items = list(reader)
+    return render_template('browse_found.html', items=items)
+
+@app.route('/resolve/<item_type>/<item_id>')
+def resolve_item(item_type, item_id):
+    filename = LOST_CSV if item_type == 'lost' else FOUND_CSV
+    rows = []
+    if os.path.exists(filename):
+        with open(filename, mode='r', encoding='utf-8') as f:
+            reader = csv.DictReader(f)
+            for row in reader:
+                if row['ItemID'] == item_id:
+                    row['Status'] = 'Resolved'
+                rows.append(row)
+                
+        with open(filename, mode='w', newline='', encoding='utf-8') as f:
+            if rows:
+                writer = csv.DictWriter(f, fieldnames=rows[0].keys())
+                writer.writeheader()
+                writer.writerows(rows)
+                
+    flash(f'Item {item_id} marked as resolved!', 'info')
+    return redirect(url_for('browse_lost' if item_type == 'lost' else 'browse_found'))
+
+if __name__ == '__main__':
+    app.run(debug=True, port=5000)
