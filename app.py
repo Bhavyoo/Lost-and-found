@@ -258,3 +258,54 @@ def item_recency(item):
 def get_all_items():
     items = read_items(LOST_CSV, 'lost') + read_items(FOUND_CSV, 'found')
     return sorted(items, key=item_recency, reverse=True)
+
+# ==================== SECTION 6: Home and item browsing routes ====================
+# Contributor: Aditi singh
+@app.route('/')
+def index():
+    items = [item for item in get_all_items() if item.get('Status') == 'Active']
+    category_counts = {
+        value: sum(1 for item in items if item.get('Category') == value)
+        for value, _, _ in ITEM_CATEGORIES
+    }
+    return render_template(
+        'index.html',
+        recent_items=items[:3],
+        categories=ITEM_CATEGORIES,
+        category_counts=category_counts,
+    )
+
+
+@app.route('/browse')
+def browse_items():
+    query = request.args.get('q', '').strip()
+    category = request.args.get('category', '').strip()
+    item_type = request.args.get('type', 'all').strip().lower()
+    if item_type not in {'all', 'lost', 'found'}:
+        item_type = 'all'
+
+    items = get_all_items()
+    if item_type != 'all':
+        items = [item for item in items if item['ItemType'] == item_type]
+    if category in {value for value, _, _ in ITEM_CATEGORIES}:
+        items = [item for item in items if item.get('Category') == category]
+    else:
+        category = ''
+    if query:
+        search_query = query.casefold()
+        items = [
+            item for item in items
+            if search_query in ' '.join(
+                item.get(field, '') for field in ('ItemName', 'Category', 'Description', 'Location')
+            ).casefold()
+        ]
+
+    return render_template(
+        'browse.html',
+        items=items,
+        categories=ITEM_CATEGORIES,
+        query=query,
+        selected_category=category,
+        selected_type=item_type,
+    )
+
