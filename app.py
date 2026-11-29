@@ -203,7 +203,7 @@ def is_valid_email(email):
     return re.fullmatch(r'[^@\s]+@[^@\s]+\.[^@\s]+', email.strip()) is not None
 
 # ==================== SECTION 5: Matching and item retrieval ====================
-# Contributor: [Member name]
+# Contributor: Mishka Milan Singh
 def calculate_match(found_desc, found_name):
     if not os.path.exists(LOST_CSV):
         return []
