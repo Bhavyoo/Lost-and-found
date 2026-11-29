@@ -1,0 +1,97 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class="report-layout">
+    <section class="card report-form-card">
+        <h2>Report a Found Item</h2>
+        <form method="POST" enctype="multipart/form-data">
+        <label class="required-field">Item Name</label>
+        <input type="text" name="item_name" required placeholder="e.g., Blue Water Bottle">
+        
+        <label class="required-field">Category</label>
+        <select name="category" required>
+            <option value="Electronics">Electronics & Gadgets</option>
+            <option value="ID & Documents">ID Cards & Documents</option>
+            <option value="Accessories">Accessories & Wearables</option>
+            <option value="Stationery">Books & Stationery</option>
+            <option value="Others">Others</option>
+        </select>
+        
+        <label class="required-field">Detailed Description</label>
+        <textarea name="description" rows="4" required placeholder="Describe what you found and its condition."></textarea>
+        
+        <label class="required-field">Where Found</label>
+        <input type="text" name="location" required placeholder="e.g., Library 2nd Floor Near Canteen">
+        
+        <label for="item-date" class="required-field">Date Found</label>
+        <input id="item-date" type="date" name="date" required>
+        
+        <label for="phone" class="required-field">Mobile Number</label>
+        <input id="phone" type="tel" name="phone" required maxlength="16" pattern="(?:\+?91[\s-]?)?[6-9][0-9]{9}" placeholder="e.g., 9876543210" data-phone-validation>
+
+        <label for="email" class="required-field">Email</label>
+        <input id="email" type="email" name="email" required maxlength="254" placeholder="e.g., xyz@abcd.com">
+
+        <label for="reference-image" class="required-field">Reference Image</label>
+        <input type="file" id="reference-image" name="image" accept=".jpg,.jpeg,.png,.webp" required data-image-preview>
+        <small class="form-help">JPG, PNG, or WebP; up to 5 MB.</small>
+        
+        <button type="submit" class="btn">Submit Found Report & Check Matches</button>
+        </form>
+    </section>
+    <aside class="card report-image-card" aria-label="Uploaded image preview">
+        <h2>Item Photo</h2>
+        <div class="report-image-preview">
+            <img data-preview-target alt="Preview of the selected item photo" hidden>
+            <p data-preview-placeholder>Your uploaded photo will appear here.</p>
+        </div>
+    </aside>
+</div>
+<script src="{{ url_for('static', filename='report-form.js') }}" defer></script>
+
+{% if submitted and matches %}
+<div class="card match-results">
+    <h3>⚡ Smart Match Results (AI Cosine Similarity)</h3>
+    <p style="margin-bottom: 1rem; color: var(--text-muted);">We scanned active lost reports and found these potential matches:</p>
+    <table>
+        <thead>
+            <tr>
+                <th>Match Score</th>
+                <th>Item Name</th>
+                <th>Description</th>
+                <th>Reference Image</th>
+                <th>Location</th>
+                <th>Contact Owner</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for m in matches %}
+            <tr>
+                <td><strong class="match-score">{{ m.Score }}%</strong></td>
+                <td>{{ m.ItemName }}</td>
+                <td>{{ m.Description }}</td>
+                <td>
+                    {% if m.Image %}
+                    <img class="item-thumbnail" src="{{ url_for('static', filename='uploads/' ~ m.Image) }}" alt="Reference image of {{ m.ItemName }}">
+                    {% else %}
+                    -
+                    {% endif %}
+                </td>
+                <td>{{ m.Location }}</td>
+                <td>
+                    {% if m.Email %}
+                    <a href="mailto:{{ m.Email }}" class="btn btn-small">Contact</a>
+                    {% elif m.Phone %}
+                    <a href="tel:{{ m.Phone }}" class="btn btn-small">Contact</a>
+                    {% elif '@' in m.ContactInfo %}
+                    <a href="mailto:{{ m.ContactInfo }}" class="btn btn-small">Contact</a>
+                    {% else %}
+                    <a href="tel:{{ m.ContactInfo }}" class="btn btn-small">Contact</a>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endif %}
+{% endblock %}

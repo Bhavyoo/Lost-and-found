@@ -1,0 +1,111 @@
+{% extends "layout.html" %}
+{% block content %}
+<section class="home-hero">
+    <div class="hero-copy">
+        <span class="eyebrow"><span class="status-dot"></span> CAMPUS COMMUNITY LOST &amp; FOUND</span>
+        <h1>Lost something?<br>Found something?</h1>
+        <p class="hero-subtitle">Post it. Find it. Reunite with what matters.</p>
+        <form class="search-bar" action="{{ url_for('browse_items') }}" method="get" role="search">
+            <label class="sr-only" for="home-search">Search for items</label>
+            <span class="search-icon" aria-hidden="true">⌕</span>
+            <input id="home-search" type="search" name="q" placeholder="Search items (e.g. AirPods, wallet, backpack...)">
+            <button type="submit" class="btn">Search</button>
+        </form>
+        <div class="hero-links">
+            <span>Looking for something specific?</span>
+            <a href="#categories">Browse categories <span aria-hidden="true">→</span></a>
+        </div>
+        <div class="hero-actions">
+            <a href="{{ url_for('report_lost') }}" class="btn">Report a Lost Item</a>
+            <a href="{{ url_for('report_found') }}" class="btn btn-secondary">Report a Found Item</a>
+        </div>
+    </div>
+    <div class="hero-art" aria-label="Illustration of a found backpack">
+        <div class="art-orbit orbit-one"></div>
+        <div class="art-orbit orbit-two"></div>
+        <div class="art-spark spark-one">✦</div>
+        <div class="art-spark spark-two">✧</div>
+        <div class="art-search" aria-hidden="true">
+            <span></span>
+            <i></i>
+        </div>
+        <div class="art-backpack" aria-hidden="true">
+            <div class="backpack-handle"></div>
+            <div class="backpack-body">
+                <span class="backpack-pin">✦</span>
+                <div class="backpack-pocket"></div>
+            </div>
+            <div class="backpack-side"></div>
+        </div>
+        <div class="art-note"><span>TOGETHER</span><strong>again <span>♥</span></strong></div>
+        <div class="art-caption"><span class="status-dot"></span> A little kindness goes a long way</div>
+    </div>
+</section>
+
+<section class="community-points" aria-label="Community benefits">
+    <div><span class="point-icon">✓</span><span><strong>Trusted Community</strong><small>Campus connections</small></span></div>
+    <div><span class="point-icon">ϟ</span><span><strong>Quick &amp; Easy</strong><small>Simple listings</small></span></div>
+    <div><span class="point-icon">♧</span><span><strong>Help Others Too</strong><small>Small acts matter</small></span></div>
+    <div><span class="point-icon">♥</span><span><strong>Less Lost Stuff</strong><small>A greener campus</small></span></div>
+</section>
+
+<section class="home-section" id="categories">
+    <div class="section-heading">
+        <div><span class="eyebrow">FIND YOUR SOMETHING</span><h2>Browse categories</h2></div>
+        <a class="text-link" href="{{ url_for('browse_items') }}">View all items <span aria-hidden="true">→</span></a>
+    </div>
+    <div class="category-grid">
+        {% for value, label, icon in categories %}
+        <a class="category-card" href="{{ url_for('browse_items', category=value) }}">
+            <span class="category-icon" aria-hidden="true">{{ icon }}</span>
+            <strong>{{ label }}</strong>
+            <small>{{ category_counts[value] }} {{ 'listing' if category_counts[value] == 1 else 'listings' }}</small>
+        </a>
+        {% endfor %}
+    </div>
+</section>
+
+<section class="home-lower">
+    <aside class="community-card" id="about">
+        <div class="community-art" aria-hidden="true"><span>🤝</span><i>✦</i><b>♥</b></div>
+        <div>
+            <span class="eyebrow">BETTER, TOGETHER</span>
+            <h2>Let’s bring<br>things back.</h2>
+            <p>A little help from our community can reunite people with the things they care about.</p>
+            <a href="{{ url_for('report_found') }}" class="btn btn-secondary">Help someone find it <span aria-hidden="true">→</span></a>
+        </div>
+    </aside>
+
+    <section class="recent-section" id="recent">
+        <div class="section-heading">
+            <div><span class="eyebrow">FRESH FROM CAMPUS</span><h2>Recent listings</h2></div>
+            <a class="text-link" href="{{ url_for('browse_items') }}">View all <span aria-hidden="true">→</span></a>
+        </div>
+        {% if recent_items %}
+        <div class="listing-grid">
+            {% for item in recent_items %}
+            <a class="listing-card" href="{{ url_for('browse_items', type=item.ItemType) }}">
+                {% if item.Image %}
+                <img class="listing-image" src="{{ url_for('static', filename='uploads/' ~ item.Image) }}" alt="Reference image of {{ item.ItemName }}">
+                {% else %}
+                <div class="listing-image listing-placeholder" aria-hidden="true"><span>{{ item.ItemName[:1]|upper }}</span></div>
+                {% endif %}
+                <span class="listing-status {{ 'found' if item.ItemType == 'found' else 'lost' }}">{{ item.ItemType }}</span>
+                <div class="listing-info">
+                    <strong>{{ item.ItemName }}</strong>
+                    <span>{{ item.Category }}</span>
+                    <small>Reported {{ (item.PostedAt or item.Date)[:10] }}</small>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-listings">
+            <span aria-hidden="true">✦</span>
+            <p>No listings yet. Be the first to help someone reunite with a lost item.</p>
+            <a class="text-link" href="{{ url_for('report_found') }}">Post a found item →</a>
+        </div>
+        {% endif %}
+    </section>
+</section>
+{% endblock %}

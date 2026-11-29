@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}CampusConnect - Lost & Found{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <header>
+        <a href="{{ url_for('index') }}" class="logo">
+            <span class="logo-mark" aria-hidden="true">⌖</span>
+            <span class="logo-copy">Campus<span>Connect</span><small>Lost. Found. Reunited.</small></span>
+        </a>
+        <nav class="site-nav" aria-label="Main navigation">
+            <a href="{{ url_for('index') }}">Home</a>
+            <a href="{{ url_for('report_lost') }}">Report Lost</a>
+            <a href="{{ url_for('report_found') }}">Report Found</a>
+            <a href="{{ url_for('browse_items') }}">Browse</a>
+            <a href="{{ url_for('index') }}#about">About</a>
+        </nav>
+        <div class="header-actions">
+            <a class="recent-link" href="{{ url_for('index') }}#recent" aria-label="Jump to recent listings" title="Recent listings">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M4.8 9A8 8 0 1 1 4 12"></path>
+                    <path d="M4.8 4.5V9h4.5"></path>
+                    <path d="M12 7v5l3 2"></path>
+                </svg>
+            </a>
+            <a class="btn header-report" href="{{ url_for('report_lost') }}">＋ Post a Report</a>
+        </div>
+    </header>
+    <div class="container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ 'success' if category == 'success' else 'warning' }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        {% block content %}{% endblock %}
+    </div>
+    <footer>
+        <p>&copy; 2026 CampusConnect Lost & Found Portal | Built with Python & Flask</p>
+    </footer>
+</body>
+</html>

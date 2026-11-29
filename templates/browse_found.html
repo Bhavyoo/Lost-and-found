@@ -1,0 +1,67 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class="card">
+    <h2 style="margin-bottom: 1.5rem;">Reported Found Items</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>Item</th>
+                <th>Reference Image</th>
+                <th>Category</th>
+                <th>Description</th>
+                <th>Location</th>
+                <th>Finder Contact</th>
+                <th>Status</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in items %}
+            <tr>
+                <td><strong>{{ item.ItemName }}</strong><br><small style="color:var(--text-muted)">{{ item.ItemID }}</small></td>
+                <td>
+                    {% if item.Image %}
+                    <img class="item-thumbnail" src="{{ url_for('static', filename='uploads/' ~ item.Image) }}" alt="Reference image of {{ item.ItemName }}">
+                    {% else %}
+                    -
+                    {% endif %}
+                </td>
+                <td>{{ item.Category }}</td>
+                <td>{{ item.Description }}</td>
+                <td>{{ item.Location }}</td>
+                <td>
+                    {% if item.Email %}
+                    <a href="mailto:{{ item.Email }}" class="contact-link">{{ item.Email }}</a><br>
+                    {% endif %}
+                    {% if item.Phone %}
+                    <a href="tel:{{ item.Phone }}" class="contact-link">{{ item.Phone }}</a>
+                    {% elif not item.Email and item.ContactInfo %}
+                    {% if '@' in item.ContactInfo %}
+                    <a href="mailto:{{ item.ContactInfo }}" class="contact-link">{{ item.ContactInfo }}</a>
+                    {% else %}
+                    <a href="tel:{{ item.ContactInfo }}" class="contact-link">{{ item.ContactInfo }}</a>
+                    {% endif %}
+                    {% endif %}
+                </td>
+                <td>
+                    <span class="badge {{ 'badge-active' if item.Status == 'Active' else 'badge-resolved' }}">
+                        {{ item.Status }}
+                    </span>
+                </td>
+                <td>
+                    {% if item.Status == 'Active' %}
+                    <a href="{{ url_for('resolve_item', item_type='found', item_id=item.ItemID) }}" class="btn btn-secondary" style="padding: 0.25rem 0.5rem; font-size: 0.75rem;">Mark Returned</a>
+                    {% else %}
+                    -
+                    {% endif %}
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="8" style="text-align: center; color: var(--text-muted);">No found items reported yet.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

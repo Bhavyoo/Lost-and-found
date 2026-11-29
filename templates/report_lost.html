@@ -1,0 +1,50 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class="report-layout">
+    <section class="card report-form-card">
+        <h2>Report a Lost Item</h2>
+        <form method="POST" enctype="multipart/form-data">
+        <label class="required-field">Item Name</label>
+        <input type="text" name="item_name" required placeholder="e.g., Blue Milton Water Bottle">
+        
+        <label class="required-field">Category</label>
+        <select name="category" required>
+            <option value="Electronics">Electronics & Gadgets</option>
+            <option value="ID & Documents">ID Cards & Documents</option>
+            <option value="Accessories">Accessories & Wearables</option>
+            <option value="Stationery">Books & Stationery</option>
+            <option value="Others">Others</option>
+        </select>
+        
+        <label class="required-field">Detailed Description</label>
+        <textarea name="description" rows="4" required placeholder="Describe colour, brand, unique marks, stickers, etc."></textarea>
+        
+        <label class="required-field">Last Seen Location</label>
+        <input type="text" name="location" required placeholder="e.g., Academic Block 1, Room 204">
+        
+        <label for="item-date" class="required-field">Date Lost</label>
+        <input id="item-date" type="date" name="date" required>
+        
+        <label for="phone" class="required-field">Mobile Number</label>
+        <input id="phone" type="tel" name="phone" required maxlength="16" pattern="(?:\+?91[\s-]?)?[6-9][0-9]{9}" placeholder="e.g., 9876543210" data-phone-validation>
+
+        <label for="email" class="required-field">Email</label>
+        <input id="email" type="email" name="email" required maxlength="254" placeholder="e.g., xyz@abcd.com">
+
+        <label for="reference-image" class="required-field">Reference Image</label>
+        <input type="file" id="reference-image" name="image" accept=".jpg,.jpeg,.png,.webp" required data-image-preview>
+        <small class="form-help">JPG, PNG, or WebP; up to 5 MB.</small>
+        
+        <button type="submit" class="btn">Submit Lost Report</button>
+        </form>
+    </section>
+    <aside class="card report-image-card" aria-label="Uploaded image preview">
+        <h2>Item Photo</h2>
+        <div class="report-image-preview">
+            <img data-preview-target alt="Preview of the selected item photo" hidden>
+            <p data-preview-placeholder>Your uploaded photo will appear here.</p>
+        </div>
+    </aside>
+</div>
+<script src="{{ url_for('static', filename='report-form.js') }}" defer></script>
+{% endblock %}
